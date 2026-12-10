@@ -13,7 +13,10 @@ services:
   transporte:
     build: ./transporte
     environment:
-      INVENTARIO_GRPC: "transporte:50051"
+      TURNOS_GRPC: "turnos:50051"
+    depends_on:
+      turnos:
+        condition: service_healthy
     ports:
       - "3000:3000"
     healthcheck:

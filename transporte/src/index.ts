@@ -1,6 +1,9 @@
 import express, {Request, Response, ErrorRequestHandler} from "express";
 import {randomUUID} from "node:crypto";
+import {Worker} from "node:worker_threads";
+import path from "node:path";
 import { consultarRuta, reservarAsientos, aHttp } from "./turnos-grpc";
+import {RUTAS_REPORTE, type calcularReporteA} from "./reporte";
 
 interface DatosReserva {
     ruta: string;
@@ -22,6 +25,8 @@ function mismosDatos(a: DatosReserva, b: DatosReserva): boolean {
 }
 
 const PORT = Number(process.env.PORT ?? 3000);
+const SISTEMA = "Transporte_Universitario";
+const REPORTE_N = 25_000_000;
 const app = express();
 app.use(express.json());
 
@@ -29,7 +34,7 @@ app.get("/health", (_req: Request, res: Response) => {
     res.json({
         status: "ok",
         servicio: "transporte",
-        sistema: "Transporte_Universitario",
+        sistema: SISTEMA,
         rev: "TGA-7"
     });
 });
@@ -91,6 +96,42 @@ app.post("/reservas", async (req: Request, res: Response) => {
         res.status(status).json(cuerpo);
     } finally {
         enProceso.delete(clave);
+    }
+});
+
+function calcularEnWorker(n: number): Promise<ReturnType<typeof calcularReporteA>> {
+    return new Promise((resolve, reject) => {
+        const archivo = path.join(__dirname, "worker-reporte.js");
+        const worker = new Worker(archivo, {
+            workerData: {nombreSistema: SISTEMA, n, rutas: RUTAS_REPORTE}
+        });
+        let respondio = false;
+        worker.once("message", (resultado: ReturnType<typeof calcularReporteA>) => {
+            respondio = true;
+            resolve(resultado);
+        });
+        worker.once("error", reject);
+        worker.once("exit", (codigo) => {
+            if (!respondio) reject(new Error(`El worker terminó sin resultado (código ${codigo})`));
+        });
+    });
+}
+
+app.get("/reporte", async (req: Request, res: Response) => {
+    const valor = req.query.n;
+    const n = valor === undefined ? REPORTE_N : typeof valor === "string" ? Number(valor) : NaN;
+    if (!Number.isSafeInteger(n) || n <= 0) {
+        res.status(400).json({error: "DATOS_INVALIDOS", motivo: "n debe ser un entero mayor que 0"});
+        return;
+    }
+
+    const inicio = performance.now();
+    try {
+        const resultado = await calcularEnWorker(n);
+        const duracionMs = Math.round(performance.now() - inicio);
+        res.json({...resultado, duracionMs});
+    } catch (error) {
+        res.status(500).json({error: "ERROR_INTERNO", motivo: "No se pudo calcular el reporte"});
     }
 });
 

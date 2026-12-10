@@ -7,7 +7,12 @@ const RETARDO_MS= Number(process.env.RETARDO_MS??0);
 const rutas = new Map<string, number>([
     ["RUTA-MANTA",40],
     ["RUTA-ROCAFUERTE",5],
-    ["RUTA-JIPIJAPA",0]
+    ["RUTA-JIPIJAPA",0],
+    ["RUTA-PORTOVIEJO",30],
+    ["RUTA-MONTECRISTI",20],
+    ["RUTA-CHONE",15],
+    ["RUTA-TOSAGUA",10],
+    ["RUTA-SANTA-ANA",8]
 ]);
 
 const esperar = (ms:number)=> new Promise<void>((r)=> setTimeout(r,ms));
