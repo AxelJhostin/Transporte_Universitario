@@ -17,9 +17,23 @@ interface Ruta {
   disponible: number;
 }
 
+interface SolicitudReserva {
+  ruta: string;
+  cantidad: number;
+  clave: string;
+  estudiante: string;
+}
+
+interface Reserva {
+  ruta: string;
+  reservado: number;
+  restante: number;
+}
+
 export function llamar<T>(metodo: string, peticion: object): Promise<T> {
   return new Promise((resolve, reject) => {
     const plazo = new Date(Date.now() + PLAZO_MS);
+    // este sirve para que el compilador no se quede sin respuesta
     turnos[metodo](peticion, { deadline: plazo }, (err: grpc.ServiceError | null, respuesta: T) => {
       if (err) reject(err);
       else resolve(respuesta);
@@ -29,11 +43,11 @@ export function llamar<T>(metodo: string, peticion: object): Promise<T> {
 
 const REINTENTABLES = [grpc.status.UNAVAILABLE, grpc.status.DEADLINE_EXCEEDED];
 const esperar = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-
-export async function consultarRuta(ruta: string): Promise<Ruta> {
+// La consulta y la reserva comparten el máximo de 3 intentos.
+export async function llamarConReintento<T>(metodo: string, peticion: object): Promise<T> {
   for (let intento = 1; ; intento++) {
     try {
-      return await llamar<Ruta>("ConsultarRuta", { ruta });
+      return await llamar<T>(metodo, peticion);
     } catch (e) {
       const err = e as grpc.ServiceError;
       if (!REINTENTABLES.includes(err.code) || intento === 3) throw e;
@@ -44,10 +58,21 @@ export async function consultarRuta(ruta: string): Promise<Ruta> {
   }
 }
 
+export function consultarRuta(ruta: string): Promise<Ruta> {
+  return llamarConReintento<Ruta>("ConsultarRuta", { ruta });
+}
+
+export function reservarAsientos(solicitud: SolicitudReserva): Promise<Reserva> {
+  return llamarConReintento<Reserva>("Reservar", solicitud);
+}
+
 const HTTP_DE: Record<number, number> = {
+  [grpc.status.INVALID_ARGUMENT]: 400,
+  [grpc.status.ALREADY_EXISTS]: 422,
   [grpc.status.NOT_FOUND]: 404,
   [grpc.status.UNAVAILABLE]: 503,
   [grpc.status.DEADLINE_EXCEEDED]: 504,
+  [grpc.status.FAILED_PRECONDITION]: 409,
 };
 
 export function aHttp(e: unknown) {
@@ -57,6 +82,9 @@ export function aHttp(e: unknown) {
   }
   return {
     status: HTTP_DE[err.code] ?? 502,
-    cuerpo: { error: grpc.status[err.code], motivo: err.details },
+    cuerpo: {
+      error: err.code === grpc.status.INVALID_ARGUMENT ? "DATOS_INVALIDOS" : grpc.status[err.code],
+      motivo: err.details,
+    },
   };
 }

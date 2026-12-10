@@ -4,6 +4,7 @@ package turnos;
 
 service Turnos {
   rpc ConsultarRuta (SolicitudRuta) returns (Ruta);
+  rpc Reservar (SolicitudReserva) returns (Reserva);
 }
 
 message SolicitudRuta {
@@ -13,4 +14,17 @@ message SolicitudRuta {
 message Ruta {
   string ruta = 1;
   int32 disponible = 2;
+}
+
+message SolicitudReserva {
+  string ruta = 1;
+  int32 cantidad = 2;
+  string clave = 3;
+  string estudiante = 4;
+}
+
+message Reserva {
+  string ruta = 1;
+  int32 reservado = 2;
+  int32 restante = 3;
 }
