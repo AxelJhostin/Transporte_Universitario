@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+package turnos;
+
+service Turnos {
+  rpc ConsultarRuta (SolicitudRuta) returns (Ruta);
+}
+
+message SolicitudRuta {
+  string ruta = 1;
+}
+
+message Ruta {
+  string ruta = 1;
+  int32 disponible = 2;
+}
