@@ -1,3 +1,4 @@
+// Esta función crea un generador de números aleatorios
 export function crearAleatorio(nombreSistema: string): () => number {
   let s = 2166136261;
   for (const c of nombreSistema) {
@@ -5,6 +6,7 @@ export function crearAleatorio(nombreSistema: string): () => number {
     s = Math.imul(s, 16777619);
   }
   return () => {
+    // Algoritmo de mezcla de bits para generar un número
     s = (s + 0x6d2b79f5) | 0;
     let t = Math.imul(s ^ (s >>> 15), 1 | s);
     t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;

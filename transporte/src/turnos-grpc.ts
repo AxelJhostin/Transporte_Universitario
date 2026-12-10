@@ -29,7 +29,7 @@ interface Reserva {
   reservado: number;
   restante: number;
 }
-
+//esta funcion sirve para llamar a un metodo del servicio de turnos
 export function llamar<T>(metodo: string, peticion: object): Promise<T> {
   return new Promise((resolve, reject) => {
     const plazo = new Date(Date.now() + PLAZO_MS);
