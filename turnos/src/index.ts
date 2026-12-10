@@ -1,4 +1,5 @@
 import express, {Request, Response} from "express";
+import { iniciarGrpc } from "./grpc";
 
 const PORT = Number(process.env.PORT??3001);
 
@@ -43,3 +44,5 @@ app.get("/turno/:ruta",async (req: Request<{ruta: string}>, res: Response) =>{
 app.listen(PORT,()=>{
     console.log(`Servicio de turnos escuchando en el puerto ${PORT}`);
 });
+
+iniciarGrpc(rutas, RETARDO_MS);
